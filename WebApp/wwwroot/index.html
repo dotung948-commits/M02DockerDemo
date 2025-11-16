@@ -1,0 +1,174 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Task Manager – Môi trường dev Docker</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 24px;
+            background: #f5f5f5;
+        }
+
+        h1 {
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            color: #555;
+            margin-bottom: 16px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            background: #fff;
+            margin-top: 16px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+
+        th {
+            background: #eee;
+        }
+
+        .done {
+            text-decoration: line-through;
+            color: gray;
+        }
+
+        input[type=text] {
+            padding: 6px 8px;
+            width: 280px;
+        }
+
+        button {
+            padding: 6px 10px;
+            margin-left: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Task Manager – Dev Env bằng Docker</h1>
+    <div class="subtitle">
+        Frontend HTML/JS gọi API ASP.NET Core /tasks, DB là SQL Server trong container.
+    </div>
+
+    <div>
+        <input id="newTitle" type="text" placeholder="Nhập công việc mới..." />
+        <button onclick="addTask()">Thêm task</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Công việc</th>
+                <th>Trạng thái</th>
+                <th>Hành động</th>
+            </tr>
+        </thead>
+        <tbody id="taskBody"></tbody>
+    </table>
+
+    <script>
+        const apiBase = "/tasks";
+
+        async function loadTasks() {
+            const res = await fetch(apiBase);
+            const tasks = await res.json();
+            const body = document.getElementById("taskBody");
+            body.innerHTML = "";
+
+            tasks.forEach(t => {
+                const tr = document.createElement("tr");
+
+                const tdId = document.createElement("td");
+                tdId.textContent = t.id;
+
+                const tdTitle = document.createElement("td");
+                tdTitle.textContent = t.title;
+                if (t.isDone) tdTitle.classList.add("done");
+
+                const tdStatus = document.createElement("td");
+                tdStatus.textContent = t.isDone ? "Hoàn thành" : "Đang làm";
+
+                const tdActions = document.createElement("td");
+
+                const btnToggle = document.createElement("button");
+                btnToggle.textContent = t.isDone ? "Bỏ hoàn thành" : "Hoàn thành";
+                btnToggle.onclick = () => toggleDone(t);
+
+                const btnEdit = document.createElement("button");
+                btnEdit.textContent = "Sửa";
+                btnEdit.onclick = () => editTask(t);
+
+                const btnDel = document.createElement("button");
+                btnDel.textContent = "Xoá";
+                btnDel.onclick = () => deleteTask(t.id);
+
+                tdActions.appendChild(btnToggle);
+                tdActions.appendChild(btnEdit);
+                tdActions.appendChild(btnDel);
+
+                tr.appendChild(tdId);
+                tr.appendChild(tdTitle);
+                tr.appendChild(tdStatus);
+                tr.appendChild(tdActions);
+
+                body.appendChild(tr);
+            });
+        }
+
+        async function addTask() {
+            const input = document.getElementById("newTitle");
+            const title = input.value.trim();
+            if (!title) return;
+
+            await fetch(apiBase, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title, isDone: false })
+            });
+
+            input.value = "";
+            await loadTasks();
+        }
+
+        async function toggleDone(task) {
+            await fetch(`${apiBase}/${task.id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title: task.title, isDone: !task.isDone })
+            });
+            await loadTasks();
+        }
+
+        async function editTask(task) {
+            const newTitle = prompt("Sửa tên công việc:", task.title);
+            if (newTitle === null) return;
+            const trimmed = newTitle.trim();
+            if (!trimmed) return;
+
+            await fetch(`${apiBase}/${task.id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title: trimmed, isDone: task.isDone })
+            });
+            await loadTasks();
+        }
+
+        async function deleteTask(id) {
+            if (!confirm("Bạn chắc chắn xoá?")) return;
+            await fetch(`${apiBase}/${id}`, { method: "DELETE" });
+            await loadTasks();
+        }
+
+        loadTasks();
+    </script>
+</body>
+</html>

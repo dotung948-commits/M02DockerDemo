@@ -1,0 +1,16 @@
+﻿FROM mcr.microsoft.com/dotnet/sdk:8.0 AS dev
+
+WORKDIR /src
+
+# copy file csproj trước để cache restore
+COPY WebApp/WebApp.csproj WebApp/
+RUN dotnet restore WebApp/WebApp.csproj
+
+# copy toàn bộ source code
+COPY WebApp/ WebApp/
+
+WORKDIR /src/WebApp
+
+EXPOSE 8080
+
+CMD ["dotnet", "watch", "run", "--urls", "http://0.0.0.0:8080"]

@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: m02-web
+    ports:
+      - "5005:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=db;Database=TaskDb;User Id=sa;Password=Your_strong_Password123;TrustServerCertificate=True;
+    volumes:
+      - ./WebApp:/src/WebApp
+    depends_on:
+      - db
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: m02-sql
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=Your_strong_Password123
+    ports:
+     - "14330:1433"
+    volumes:
+      - m02data:/var/opt/mssql
+
+volumes:
+  m02data:
